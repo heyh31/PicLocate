@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "piclocate"
+dynamic = ["version"]
+description = "Geotag photos from GPX and CSV tracks with a local desktop preview and ExifTool."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "tzdata; sys_platform == 'win32'",
+    "pywebview>=5.4,<7; sys_platform == 'win32'",
+]
+
+[project.urls]
+Repository = "https://github.com/heyh31/PicLocate"
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.11,<7", "tzdata"]
+
+[project.gui-scripts]
+piclocate = "geolocate.__main__:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "geolocate.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["geolocate", "geolocate.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+geolocate = [
+    "map.html", "native/Locate.swift", "web/*.html", "web/*.css", "web/*.js",
+    "web/*.svg", "web/leaflet/*.css", "web/leaflet/*.js", "web/leaflet/LICENSE",
+]

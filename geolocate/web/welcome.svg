@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="186" viewBox="0 0 260 186">
+  <defs>
+    <linearGradient id="sheet" x2=".15" y2="1">
+      <stop stop-color="#fafbfc"/><stop offset="1" stop-color="#dce2e7"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#b3c5d1"/><stop offset="1" stop-color="#f3f3ed"/>
+    </linearGradient>
+    <linearGradient id="valley" x2=".5" y2="1">
+      <stop stop-color="#8da1af"/><stop offset="1" stop-color="#506b7d"/>
+    </linearGradient>
+    <linearGradient id="mark" x2=".25" y2="1">
+      <stop stop-color="#7794a7"/><stop offset="1" stop-color="#3a576d"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="38" y="45" width="144" height="106" rx="10"/></clipPath>
+    <filter id="cast" x="-50%" y="-50%" width="200%" height="210%">
+      <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#233746" flood-opacity=".14"/>
+      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#233746" flood-opacity=".14"/>
+    </filter>
+  </defs>
+  <g transform="rotate(9 140 90)" filter="url(#cast)">
+    <rect x="68" y="29" width="156" height="119" rx="15" fill="url(#sheet)" stroke="#fff" stroke-width="2"/>
+    <rect x="74" y="35" width="144" height="107" rx="10" fill="#d6dfe5"/>
+    <path d="m108 39 45 37 29 4 36 37M150 142l40-65 28-8" fill="none" stroke="#eaf0f3" stroke-width="3"/>
+  </g>
+  <g transform="rotate(-7 110 96)" filter="url(#cast)">
+    <rect x="31" y="38" width="158" height="120" rx="16" fill="white" stroke="#e5e8eb"/>
+    <g clip-path="url(#frame)">
+      <rect x="38" y="45" width="144" height="106" fill="url(#mist)"/>
+      <circle cx="83" cy="75" r="13" fill="#f9f9f4"/>
+      <path d="M35 123 74 96Q77 94 81 96L97 104 125 86 190 129V158H32Z" fill="#a8b9c3"/>
+      <path d="M35 100q29 3 80 34l74 20H35Z" fill="#829ba9"/>
+      <path d="M35 149Q85 133 121 121T186 101V157H35Z" fill="url(#valley)"/>
+    </g>
+  </g>
+  <g filter="url(#cast)">
+    <path d="M173 112C163 102 135 71 135 52A38 38 0 0 1 211 52C211 71 183 102 173 112Z" fill="url(#mark)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="173" cy="52" r="13" fill="white"/>
+  </g>
+</svg>

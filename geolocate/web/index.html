@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>PicLocate</title>
+  <link rel="icon" href="piclocate.svg">
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="map.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="leaflet/leaflet.js"></script>
+  <script defer src="i18n.js"></script>
+  <script defer src="messages.js"></script>
+  <script defer src="map.js"></script>
+  <script defer src="preview.js"></script>
+  <script defer src="settings.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="picture" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3.2"/><circle cx="8" cy="9" r="1.7"/><path d="m3 17 5-4 3 2.5 5-6 5 5.5"/></symbol>
+    <symbol id="trail" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18h9a3 3 0 0 0 0-6h-9a3 3 0 0 1 0-6h9"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 17.5V6a2 2 0 0 1 2-2h5l2.5 2.5H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/><path d="M2 10h20"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="M10 2.5h4l.6 2.4 1.9.8 2.2-1.3 2.8 2.9-1.3 2.1.8 1.9 2.4.6v4l-2.4.6-.8 1.9 1.3 2.1-2.8 2.9-2.2-1.3-1.9.8-.6 2.4h-4l-.6-2.4-1.9-.8-2.2 1.3-2.8-2.9 1.3-2.1-.8-1.9-2.4-.6v-4l2.4-.6.8-1.9-1.3-2.1 2.8-2.9 2.2 1.3 1.9-.8Z" transform="translate(1.44 -.23) scale(.88)"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M12 22s7.5-8.1 7.5-13a7.5 7.5 0 0 0-15 0C4.5 13.9 12 22 12 22Z"/><circle cx="12" cy="9" r="2.7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5.2 5.2L20 6.5" stroke-width="2.4"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="m9 5-6 5 6 5M4 10h11a6 6 0 0 1 6 6v3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6"/></symbol>
+    <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 8v5m0 3.4v.2M3 20a1 1 0 0 1-.9-1.6l9-15a1 1 0 0 1 1.8 0l9 15A1 1 0 0 1 21 20Z"/></symbol>
+  </svg>
+  <aside>
+    <div class="brand drag">PicLocate</div>
+    <div class="settings">
+      <section>
+        <h2 data-en="Files">文件来源</h2>
+        <div class="group sources">
+          <button data-choose="photos" class="file">
+            <svg><use href="#picture"/></svg><span data-en="Photos">照片<small id="photos-name" data-en="Choose Photos">选择照片</small></span>
+            <svg class="chevron"><use href="#right"/></svg>
+          </button>
+          <div class="file-group">
+            <button data-choose="tracks" class="file">
+              <svg><use href="#trail"/></svg><span data-en="Tracks">轨迹文件<small id="tracks-name" data-en="GPX or CSV">GPX 或 CSV</small></span>
+            </button>
+            <button data-choose="folder" class="icon folder" aria-label="选择轨迹文件夹" data-en-aria-label="Choose Track Folder" title="选择包含 GPX 或 CSV 的文件夹" data-en-title="Choose a folder containing GPX or CSV tracks"><svg><use href="#folder"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2 data-en="Camera Time">相机时间</h2>
+        <div class="group">
+          <label class="field" data-en="Time zone">时区<input id="timezone" list="timezones" spellcheck="false" autocomplete="off" value="Asia/Shanghai"></label>
+          <datalist id="timezones">
+            <option>Asia/Shanghai</option><option>Asia/Tokyo</option><option>Asia/Hong_Kong</option>
+            <option>Europe/London</option><option>Europe/Paris</option><option>America/New_York</option>
+            <option>America/Los_Angeles</option><option>Australia/Sydney</option><option>UTC</option>
+          </datalist>
+          <label class="field" data-en="Clock offset">时钟校正<input type="number" id="offset" step="any" value="0"><span data-en="sec">秒</span></label>
+        </div>
+        <p class="note" data-en="Positive if slow, negative if fast.">相机慢填正数，快填负数。</p>
+      </section>
+      <section>
+        <h2 data-en="Matching">匹配规则</h2>
+        <div class="group">
+          <label class="field" data-en="Max. time gap">最大插值间隔<input type="number" id="gap" min="0" step="any" value="10"><span data-en="min">分钟</span></label>
+          <label class="field" data-en="Nearest point">最近点容差<input type="number" id="nearest" min="0" step="any" value="2"><span data-en="min">分钟</span></label>
+        </div>
+      </section>
+    </div>
+    <div class="run">
+      <button class="primary" id="analyze" disabled data-en="Match Photos">分析匹配<kbd></kbd></button>
+    </div>
+  </aside>
+  <main>
+    <header class="drag">
+      <h1 data-en="Geotag Photos">照片定位</h1>
+      <button class="standard" id="clear-location" title="只清除当前预览照片的定位" hidden data-en="Remove GPS…">清除定位…</button>
+      <div id="writes" hidden>
+        <button class="standard" id="write-selection">写入选中</button>
+        <button class="primary" id="write-all" data-en="Write All">写入全部</button>
+      </div>
+      <button class="icon" id="settings-button" title="设置与使用说明" data-en-title="Settings and User Guide" aria-label="设置与使用说明" data-en-aria-label="Settings and User Guide" aria-haspopup="dialog"><svg><use href="#gear"/></svg></button>
+    </header>
+    <div id="home">
+      <img class="art" src="welcome.svg" alt="" draggable="false">
+      <h3 id="home-title">添加照片与轨迹</h3>
+      <p id="home-description">根据拍摄时间，在 GPX 或 CSV 轨迹中找到照片的位置。</p>
+      <div class="cta">
+        <button class="primary" data-choose="photos" data-en="Choose Photos"><svg><use href="#plus"/></svg>选择照片</button>
+        <button class="standard" data-choose="tracks" data-en="Choose Tracks"><svg><use href="#trail"/></svg>选择轨迹</button>
+        <button class="primary" id="start" hidden data-en="Match Photos">开始分析</button>
+        <button class="standard" id="inspect" hidden data-en="View Locations"><svg><use href="#pin"/></svg>查看定位</button>
+      </div>
+    </div>
+    <div id="review" hidden>
+      <div id="photo-frame">
+        <button id="photo-open" title="放大照片（空格）" aria-label="放大照片" disabled>
+          <img id="preview" alt="" draggable="false" hidden>
+        </button>
+        <div id="preview-status" role="status"></div>
+      </div>
+      <div id="map-frame">
+        <div id="map"></div>
+        <div id="map-tools">
+          <div class="segmented" aria-label="底图" data-en-aria-label="Map type">
+            <button id="offline" aria-pressed="true" data-en="Offline">离线轨迹</button>
+            <button id="online" title="联网加载当前区域的 OpenStreetMap 瓦片" data-en-title="Load OpenStreetMap tiles for this area online" aria-pressed="false" data-en="Street Map">街道地图</button>
+          </div>
+          <button class="icon" id="expand-map" title="展开地图" aria-label="展开地图"><svg><use href="#expand"/></svg></button>
+        </div>
+        <div id="no-match" hidden><svg><use href="#pin"/></svg><strong>没有匹配位置</strong><span></span></div>
+      </div>
+      <div id="photo-caption">
+        <svg><use href="#picture"/></svg>
+        <span id="photo-name"></span>
+        <button class="icon" id="magnify-photo" title="放大照片（空格）" aria-label="放大照片" disabled><svg><use href="#magnify"/></svg></button>
+      </div>
+      <div class="map-info">
+        <svg><use href="#pin"/></svg>
+        <strong id="coordinate"></strong>
+        <button id="reset" class="link" hidden data-en="Reset"><svg><use href="#undo"/></svg>恢复自动</button>
+        <span id="tip"></span>
+      </div>
+      <div class="results">
+        <div class="list-head">
+          <label data-en="Photos"><input type="checkbox" id="select-all" aria-label="选择所有待写入照片" data-en-aria-label="Select all photos ready to write">照片<span id="total"></span></label>
+          <div class="filters">
+            <button data-filter="all" aria-pressed="true" data-en="All">全部</button>
+            <button data-filter="matched" data-en="Matched">已匹配</button>
+            <button data-filter="missed" data-en="Unmatched">未匹配</button>
+          </div>
+        </div>
+        <div class="rows" id="rows" role="list" tabindex="0"></div>
+      </div>
+      <div class="detail" id="detail"></div>
+    </div>
+    <footer id="status" role="status" hidden></footer>
+  </main>
+  <div id="working" hidden><div class="spinner"></div><strong></strong></div>
+  <div id="drop" hidden><div data-en="Drop photos and tracks here"><svg><use href="#plus"/></svg>松开以添加照片和轨迹文件</div></div>
+  <dialog id="preferences" aria-label="PicLocate 设置" data-en-aria-label="PicLocate Settings">
+    <div class="preferences-head">
+      <button class="icon" id="close-settings" title="关闭设置（Esc）" data-en-title="Close Settings (Esc)" aria-label="关闭设置" data-en-aria-label="Close Settings"><svg><use href="#close"/></svg></button>
+      <div role="tablist" aria-label="设置" data-en-aria-label="Settings">
+        <button role="tab" id="tab-general" aria-controls="general" data-en="General">通用</button>
+        <button role="tab" id="tab-guide" aria-controls="guide" data-en="User Guide">使用说明</button>
+        <button role="tab" id="tab-about" aria-controls="about" data-en="About">关于</button>
+      </div>
+    </div>
+    <div id="general" role="tabpanel" aria-labelledby="tab-general">
+      <h2 data-en="Interface and Map">界面与地图</h2>
+      <div class="group">
+        <label class="preference" data-en="Language">
+          语言
+          <select id="pref-language">
+            <option lang="zh-CN" value="zh-CN">简体中文</option>
+            <option lang="en" value="en">English</option>
+          </select>
+        </label>
+        <label class="preference" data-en="Default map">
+          默认底图
+          <select id="pref-map">
+            <option value="offline" data-en="Offline">离线轨迹</option>
+            <option value="online" data-en="Street map (online)">街道地图（联网）</option>
+          </select>
+        </label>
+        <label class="preference" data-en="Coordinate format">
+          坐标格式
+          <select id="pref-format">
+            <option value="decimal" data-en="Decimal degrees">十进制度</option>
+            <option value="dms" data-en="Degrees, minutes, seconds">度分秒</option>
+          </select>
+        </label>
+      </div>
+      <p class="note" data-en="Street maps share your IP address and viewing area with OpenStreetMap.">使用街道地图时，OpenStreetMap 能看到你的 IP 和浏览区域。</p>
+      <h2 data-en="Photos">照片</h2>
+      <div class="group">
+        <label class="preference" data-en="Back up originals before the first change">首次修改前备份原图<input id="pref-backup" type="checkbox" role="switch" checked></label>
+      </div>
+      <p class="note" id="pref-backup-note" aria-live="polite"></p>
+      <p id="pref-error" role="alert" hidden></p>
+    </div>
+    <div id="guide" role="tabpanel" aria-labelledby="tab-guide" tabindex="0" hidden>
+      <h4 data-en="Add photos and tracks">选择照片与轨迹</h4>
+      <p data-en="Choose photos and GPX or CSV tracks. CSV files need timestamp, longitude and latitude columns. Rows with a nonzero deleted value are skipped.">导入照片和 GPX 或 CSV 足迹。CSV 需包含 timestamp、longitude、latitude，程序会跳过 deleted 非零的记录。</p>
+      <h4 data-en="Check the clock and match photos">核对时间，分析匹配</h4>
+      <p data-en="The camera time zone applies only when a photo lacks a UTC offset. For a clock 30 seconds slow, enter 30. If fast, enter −30. Match Photos interpolates within each segment. For large gaps it uses the nearest point within tolerance.">照片缺少 UTC 偏移时才使用相机时区。相机慢 30 秒填 30，快 30 秒填 −30。点「分析匹配」后，程序在同一轨迹段的两点间按时间插值。间隔过大时，只采用容差内的最近点。</p>
+      <h4 data-en="Preview and adjust">预览与校准</h4>
+      <p data-en="Press Space for a larger view, use the arrow keys to browse and click to zoom. RAW files use embedded previews when available. Drag the pin or click the map to adjust. Changing inputs or matching again resets edits.">按空格看大图，左右键切换，点照片放大细节。RAW 优先显示内嵌预览。拖动图钉或点按地图可校准位置。更改输入或重新分析会重置校准。</p>
+      <h4 data-en="Write or remove locations">写入或清除定位</h4>
+      <p data-en="Select photos and click Write Selected. Without a track, use View Locations. Remove GPS affects only the photo in the preview. Check the filename and backup option before confirming.">勾选照片后点「写入选中」。没有轨迹时，点「查看定位」也能清除位置。「清除定位」只处理当前预览的照片。确认前请核对文件名和备份选项。</p>
+    </div>
+    <div id="about" role="tabpanel" aria-labelledby="tab-about" hidden>
+      <img id="app-icon" src="piclocate.svg" alt="" draggable="false">
+      <h3>PicLocate</h3>
+      <div id="versions"></div>
+      <p data-en="Match photos to GPX or CSV tracks by capture time. Fine-tune a location on the map, write it to a photo, or remove existing location tags.">根据照片的拍摄时间，在 GPX 或 CSV 轨迹上找到拍摄地点。你可以在地图上校准位置，再写入照片，也可以单独清除定位。</p>
+      <div class="group">
+        <a class="preference" id="project-link" href="https://github.com/heyh31/PicLocate" target="_blank" rel="noopener noreferrer" data-en="View on GitHub">
+          GitHub 项目页
+          <span>heyh31/PicLocate<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="viewer-name">
+    <div class="viewer-tools">
+      <button class="icon" id="previous-photo" title="上一张（←）" aria-label="上一张"><svg><use href="#right"/></svg></button>
+      <button class="icon" id="next-photo" title="下一张（→）" aria-label="下一张"><svg><use href="#right"/></svg></button>
+      <strong id="viewer-name"></strong>
+      <button class="icon" id="zoom-photo" title="放大细节" aria-label="放大细节" aria-pressed="false"><svg><use href="#magnify"/></svg></button>
+      <button class="icon" id="close-viewer" title="关闭预览（Esc）" aria-label="关闭预览" autofocus><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="viewer-canvas">
+      <img id="viewer-image" alt="" draggable="false" hidden>
+      <span id="viewer-status" role="status"></span>
+    </div>
+  </dialog>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h3 id="dialog-title"></h3>
+    <div id="dialog-body"></div>
+    <div id="backup-options" hidden>
+      <label data-en="Back up originals before the first change"><input type="checkbox" id="backup" checked>修改前备份原图（仅首次）</label>
+      <p id="backup-note" aria-live="polite"></p>
+    </div>
+    <div class="buttons">
+      <button id="cancel" class="standard" data-en="Cancel">取消</button>
+      <button id="accept" class="primary">好</button>
+    </div>
+  </dialog>
+</body>
+</html>

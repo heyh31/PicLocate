@@ -1,0 +1,47 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install desktop test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libimage-exiftool-perl xvfb xauth
+          python -m pip install .
+      - name: Test installed package outside the source tree
+        working-directory: ${{ runner.temp }}
+        env:
+          LOCATE_RUN_GUI_TESTS: "1"
+        run: |
+          xvfb-run -a python -m geolocate --check
+          xvfb-run -a python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install desktop package and ExifTool
+        run: |
+          command -v exiftool || brew install exiftool
+          python -m pip install .
+      - name: Load the packaged WebKit interface and exercise the backend
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m geolocate --check
+          python -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v

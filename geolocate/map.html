@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>地图校准 · __PHOTO_TITLE__</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <style>
+    html, body { height: 100%; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { display: grid; grid-template-rows: auto 1fr; background: #f4f5f7; color: #1f2937; }
+    .toolbar { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: white;
+      border-bottom: 1px solid #d9dde5; box-shadow: 0 1px 4px rgba(0,0,0,.08); z-index: 1000; }
+    .info { min-width: 0; flex: 1; }
+    .title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .coords { margin-top: 3px; color: #4b5563; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+    .hint { color: #6b7280; font-size: 12px; margin-top: 3px; }
+    button { border: 1px solid #c8cdd6; border-radius: 7px; background: white; color: #1f2937;
+      padding: 8px 13px; cursor: pointer; font-size: 14px; }
+    button:hover { background: #f3f4f6; }
+    button.primary { color: white; background: #2563eb; border-color: #2563eb; }
+    button.primary:hover { background: #1d4ed8; }
+    button:disabled { opacity: .55; cursor: default; }
+    #map { min-height: 300px; }
+    .legend { background: rgba(255,255,255,.94); padding: 7px 9px; border-radius: 6px;
+      box-shadow: 0 1px 5px rgba(0,0,0,.25); line-height: 1.5; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="info">
+      <div class="title">__PHOTO_TITLE__</div>
+      <div id="coords" class="coords"></div>
+      <div class="hint">拖动蓝色标记或单击地图选择最终位置。绿色圆点是自动匹配位置。</div>
+    </div>
+    <button id="reset" disabled>恢复自动位置</button>
+    <button id="apply" class="primary" disabled>应用到 PicLocate</button>
+  </div>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+  <script nonce="__NONCE__">
+    if (!window.L) {
+      document.getElementById("map").textContent = "地图加载失败。请检查网络连接后刷新页面。";
+    } else {
+      initializeMap();
+    }
+
+    function initializeMap() {
+      const data = __MAP_DATA__;
+      const map = L.map("map", { zoomControl: true });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+      }).addTo(map);
+
+      // Keep tracks crossing ±180° in the same map view as the photo.
+      function nearPhoto([latitude, longitude]) {
+        const worlds = Math.round((data.current[1] - longitude) / 360);
+        return [latitude, longitude + worlds * 360];
+      }
+      data.automatic = nearPhoto(data.automatic);
+      const bounds = [];
+      data.tracks.forEach((points) => {
+        const segment = points.map(nearPhoto);
+        if (segment.length > 1) {
+          L.polyline(segment, { color: "#2563eb", weight: 4, opacity: 0.72 }).addTo(map);
+        }
+        segment.forEach((point) => bounds.push(point));
+      });
+
+      const automatic = L.circleMarker(data.automatic, {
+        radius: 8, color: "#166534", fillColor: "#22c55e", fillOpacity: .9, weight: 2
+      }).addTo(map).bindTooltip("自动匹配位置");
+      bounds.push(data.automatic);
+
+      const marker = L.marker(data.current, { draggable: true, autoPan: true })
+        .addTo(map).bindTooltip("最终写入位置");
+      bounds.push(data.current);
+
+      function updateCoordinates() {
+        const p = marker.getLatLng().wrap();
+        document.getElementById("coords").textContent =
+          `${p.lat.toFixed(7)}, ${p.lng.toFixed(7)}`;
+      }
+      marker.on("dragend", updateCoordinates);
+      map.on("click", (event) => {
+        marker.setLatLng(event.latlng);
+        updateCoordinates();
+      });
+      document.getElementById("reset").addEventListener("click", () => {
+        marker.setLatLng(data.automatic);
+        map.panTo(data.automatic);
+        updateCoordinates();
+      });
+      document.getElementById("apply").addEventListener("click", async () => {
+        const button = document.getElementById("apply");
+        const p = marker.getLatLng().wrap();
+        button.disabled = true;
+        button.textContent = "正在应用…";
+        try {
+          const response = await fetch("/apply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              token: data.token,
+              latitude: p.lat,
+              longitude: p.lng
+            })
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          button.textContent = "已应用，可以关闭此页";
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = "应用失败，请重试";
+        }
+      });
+
+      const legend = L.control({ position: "bottomleft" });
+      legend.onAdd = function() {
+        const div = L.DomUtil.create("div", "legend");
+        div.innerHTML = '<div><span class="dot" style="background:#22c55e"></span>自动位置</div>' +
+          '<div><span class="dot" style="background:#2563eb"></span>附近轨迹</div>';
+        return div;
+      };
+      legend.addTo(map);
+
+      if (bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [35, 35], maxZoom: 17 });
+      } else {
+        map.setView(data.current, 16);
+      }
+      updateCoordinates();
+      document.getElementById("reset").disabled = false;
+      document.getElementById("apply").disabled = false;
+    }
+  </script>
+</body>
+</html>
